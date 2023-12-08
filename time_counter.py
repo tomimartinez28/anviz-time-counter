@@ -1,36 +1,85 @@
 import pandas as pd
 from functions import rename_columns
-# pandas settings
-pd.set_option('display.max_rows', None)
-
-# file to read
+import string
+# Assuming df is your DataFrame
 excel_file_path = '/Users/tomasmartinez/Downloads/anviz.xlsx'
 df = pd.read_excel(excel_file_path)
 
-# renaming columns
+# Renaming columns
 rename_columns(df)
 
-# columns to split
-column_to_split = '2'  # Assuming '2' is the name of the column, not a list
+# Replace blank spaces in column 3
+df['2'] = df['2'].replace(' ', '')
+
 # Split the values in the specified column
+column_to_split = '2'
 df_split = df[column_to_split].apply(lambda x: pd.Series(str(x).split('-')))
-
-
 
 # Concatenate the new columns to the original DataFrame
 df = pd.concat([df, df_split], axis=1)
 
-
 # Drop the original column with values separated by "-"
 df = df.drop(column_to_split, axis=1)
 
-
 # Drop columns 3 to 9
 df = df.drop(df.columns[2:9], axis=1)
+
 # Rename all columns with numbers
-df_split.columns = [str(i + 1) for i in range(df_split.shape[1])]
+df.columns = [str(i + 1) for i in range(df.shape[1])]
+
+# Replace blank spaces in column 3 and onward
+columns_to_clean = df.columns[2:]
+df[columns_to_clean] = df[columns_to_clean].map(lambda x: str(x).strip() if isinstance(x, str) else x)
+
+# Specify the columns to convert (from column 3 to the last column)
+columns_to_convert = df.columns[2:]
+
+# Convert string representations to datetime objects for the specified columns
+for column in columns_to_convert:
+    df[column] = pd.to_datetime(df[column], format='%H:%M:%S', errors='coerce').apply(lambda x: x.time() if pd.notna(x) else pd.NaT)
+
+# Perform the operation on columns based on their values
+columns_to_operate = df.columns[2:]
+
+# Ensure that columns_to_operate has an even length
+if len(columns_to_operate) % 2 != 0:
+    columns_to_operate = columns_to_operate[:-1]
+    
 
 
-print(df.iloc[:50, 5:15])
 
-df.to_excel('/Users/tomasmartinez/Desktop/test.xlsx')
+# Obtener las letras de las columnas en Excel
+def get_excel_column_letter(index):
+    index = int(index)
+    if index < 0:
+        raise ValueError("El índice de la columna debe ser no negativo")
+    letters = string.ascii_uppercase
+    result = ""
+    while index >= 0:
+        result = letters[index % 26] + result
+        index = (index // 26) - 1
+    return result
+
+
+
+
+
+def formula_creator(row):
+    formula_args = []
+    for i in range(0, len(columns_to_operate), 2):
+        start_column = get_excel_column_letter(columns_to_operate[i])
+        end_column = get_excel_column_letter(columns_to_operate[i + 1])
+        calculo = f'({end_column}{row + 2}-{start_column}{row + 2})'
+        formula_args.append(calculo)
+        formula = '+'.join(formula_args)
+        formula = '='+formula
+    return formula
+
+
+df['TotalTimeFormula'] = df.apply(lambda row: formula_creator(row.name), axis=1)
+
+print(df['TotalTimeFormula'])
+
+
+df.to_excel('/Users/tomasmartinez/Desktop/contadas.xlsx', engine='openpyxl')
+

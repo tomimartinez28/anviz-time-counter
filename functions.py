@@ -1,5 +1,4 @@
-def start_date(periodo):
-    start_date = data_entry.iloc[1,5].split(' ~ ')[0]
+import pandas as pd
 
 
 def rename_columns(df):
@@ -16,3 +15,12 @@ def rename_columns(df):
         'Unnamed: 9' : '9',
 
     }, inplace=True)
+
+
+def string_to_time(df):
+    # Specify the columns to convert (from column 3 to the last column)
+    columns_to_convert = df.columns[2:]
+
+    # Convert string representations to datetime objects for the specified columns
+    for column in columns_to_convert:
+        df[column] = pd.to_datetime(df[column], format='%H:%M:%S', errors='coerce')
