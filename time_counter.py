@@ -77,9 +77,44 @@ def formula_creator(row):
 
 
 df['TotalTimeFormula'] = df.apply(lambda row: formula_creator(row.name), axis=1)
+ 
+ 
 
-print(df['TotalTimeFormula'])
+# Limpieza de datos a presentar ⬇ ⬇ ⬇ 
+# Identificar las filas que contienen "Generado por:ADMIN" en la columna con índice 1
+
+rows_to_remove = df[df['1'].str.contains('Generado por:ADMIN', na=False)].index
 
 
+
+# Eliminar la fila actual y las dos filas siguientes
+
+for index_to_remove in rows_to_remove:
+    try:
+        df = df.drop(index=index_to_remove)
+        df = df.drop(index=index_to_remove-1)
+        df = df.drop(index=index_to_remove+1)
+        df = df.drop(index=index_to_remove+2)
+
+    except KeyError as e:
+        print('Llego al ultimo indice: ', e)
+
+
+
+
+""" # Restablecer los índices después de eliminar las filas
+df = df.reset_index(drop=True) """
+
+
+
+
+
+
+
+
+
+
+
+# pasa a excel todo (esto es lo ultimo)
 df.to_excel('/Users/tomasmartinez/Desktop/contadas.xlsx', engine='openpyxl')
 
