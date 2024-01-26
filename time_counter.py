@@ -100,21 +100,19 @@ for index_to_remove in rows_to_remove:
         print('Llego al ultimo indice: ', e)
 
 
+# Restablecer los índices después de eliminar las filas
+df = df.reset_index(drop=True)
 
 
-""" # Restablecer los índices después de eliminar las filas
-df = df.reset_index(drop=True) """
+# Identificar las filas donde la columna de fecha es un tipo de dato entero
+name_rows = df[pd.to_numeric(df['1'], errors='coerce').notna()].index
 
-
-
-
-
-
-
-
+# Aplicar estilo en negrita a las filas que cumplen con la condición
+df_styled = df.style.apply(lambda x: ['font-weight: bold' if x.name in name_rows else '' for i in x], axis=1)
 
 
 
-# pasa a excel todo (esto es lo ultimo)
-df.to_excel('/Users/tomasmartinez/Desktop/contadas.xlsx', engine='openpyxl')
 
+
+# Guardar el DataFrame estilizado en un nuevo archivo Excel
+df_styled.to_excel('/Users/tomasmartinez/Desktop/contadas_styled.xlsx', engine='openpyxl', index=True)
