@@ -61,25 +61,7 @@ def get_excel_column_letter(index):
     return result
 
 
-
-
-
-def formula_creator(row):
-    formula_args = []
-    for i in range(0, len(columns_to_operate), 2):
-        start_column = get_excel_column_letter(columns_to_operate[i])
-        end_column = get_excel_column_letter(columns_to_operate[i + 1])
-        calculo = f'({end_column}{row + 2}-{start_column}{row + 2})'
-        formula_args.append(calculo)
-        formula = '+'.join(formula_args)
-        formula = '='+formula
-    return formula
-
-
-df['TotalTimeFormula'] = df.apply(lambda row: formula_creator(row.name), axis=1)
- 
- 
-
+# =============================================================================================
 # Limpieza de datos a presentar ⬇ ⬇ ⬇ 
 # Identificar las filas que contienen "Generado por:ADMIN" en la columna con índice 1
 
@@ -99,9 +81,31 @@ for index_to_remove in rows_to_remove:
     except KeyError as e:
         print('Llego al ultimo indice: ', e)
 
-
 # Restablecer los índices después de eliminar las filas
 df = df.reset_index(drop=True)
+
+
+# =============================================================================================
+
+
+def formula_creator(row):
+    formula_args = []
+    for i in range(0, len(columns_to_operate), 2):
+        start_column = get_excel_column_letter(columns_to_operate[i])
+        end_column = get_excel_column_letter(columns_to_operate[i + 1])
+        calculo = f'({end_column}{row + 2}-{start_column}{row + 2})'
+        formula_args.append(calculo)
+        formula = '+'.join(formula_args)
+        formula = '='+formula
+    return formula
+
+
+df['TotalTimeFormula'] = df.apply(lambda row: formula_creator(row.name), axis=1)
+ 
+ 
+
+
+
 
 
 # Identificar las filas donde la columna de fecha es un tipo de dato entero
