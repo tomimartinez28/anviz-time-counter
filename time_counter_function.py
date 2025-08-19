@@ -1,50 +1,32 @@
 import pandas as pd
 import string
-
-def rename_columns(df):
-    df.rename(columns = {
-        'Reporte diario de registros' : '0',
-        'Unnamed: 1' : '1',
-        'Unnamed: 2' : '2',
-        'Unnamed: 3' : '3',
-        'Unnamed: 4' : '4',
-        'Unnamed: 5' : '5',
-        'Unnamed: 6' : '6',
-        'Unnamed: 7' : '7',
-        'Unnamed: 8' : '8',
-        'Unnamed: 9' : '9',
-
-    }, inplace=True)
-
+import numpy as np
 
 
 # Assuming df is your DataFrame
-excel_file_path = '/Users/tomasmartinez/Downloads/anviz.xlsx'
+excel_file_path = '/Users/tomasmartinez/Downloads/anviz.xls'
 
 
 def count_time(excel_file_path):
     df = pd.read_excel(excel_file_path)
 
-    # Renaming columns
-    rename_columns(df)
-    
-
-    # Replace blank spaces in column 3
-    df['2'] = df['2'].replace(' ', '')
-    
     
     # Split the values in the specified column
-    column_to_split = '2'
+    column_to_split = 'Unnamed: 2'
     df_split = df[column_to_split].apply(lambda x: pd.Series(str(x).split('-')))
+    
     
     # Concatenate the new columns to the original DataFrame
     df = pd.concat([df, df_split], axis=1)
 
+    
+
     # Drop the original column with values separated by "-"
     df = df.drop(column_to_split, axis=1)
-
+    
     # Drop columns 3 to 9
     df = df.drop(df.columns[2:9], axis=1)
+    
 
     # Rename all columns with numbers
     df.columns = [str(i + 1) for i in range(df.shape[1])]
@@ -83,18 +65,31 @@ def count_time(excel_file_path):
             index = (index // 26) - 1
         return result
     
-   
+    
 
     # =============================================================================================
     # Limpieza de datos a presentar ⬇ ⬇ ⬇ 
+    
+
+    
+    # INSERTAR UNA FILA ANTES DEL NOMBRE
+    nuevas_filas = []
+    for _, fila in df.iterrows():
+        
+        valor = fila.iloc[0]
+        print('Valor: ', valor)
+        if pd.notna(valor) and isinstance(valor, (int, np.integer)):
+            nuevas_filas.append([np.nan] * len(df.columns))
+        
+        nuevas_filas.append(fila.tolist())
+   
+   # Reconstruir DataFrame
+    df = pd.DataFrame(nuevas_filas, columns=df.columns)
+    df = df.reset_index(drop=True)
+    
     # Identificar las filas que contienen "Generado por:ADMIN" en la columna con índice 1
-
     rows_to_remove = df[df['1'].str.contains('Generado por:ADMIN', na=False)].index
-
-
-
     # Eliminar la fila actual y las dos filas siguientes
-
     for index_to_remove in rows_to_remove:
         try:
             df = df.drop(index=index_to_remove)
@@ -114,6 +109,7 @@ def count_time(excel_file_path):
 
     def formula_creator(row):
         formula_args = []
+        
         for i in range(0, len(columns_to_operate), 2):
             start_column = get_excel_column_letter(columns_to_operate[i])
             end_column = get_excel_column_letter(columns_to_operate[i + 1])
@@ -126,30 +122,11 @@ def count_time(excel_file_path):
 
     df['TotalTimeFormula'] = df.apply(lambda row: formula_creator(row.name), axis=1)
 
+
     
-    # Convertir fechas en formato "yyyy-mm-dd hh:mm:ss" a "dd-mm-yyyy" en la columna '1'
-    df.to_excel('/Users/tomasmartinez/downloads/test1.xlsx', engine='openpyxl', index=True)
-    """ print(type(df.iloc[4, 0])) """
-    print(type(df['1']))
-    if type(df['1']) == int:
-        print('ES ENTEROOO!')
-        df['1'] = ''
-    else:
-        
-        df['1'] = pd.to_datetime(df['1'], errors='coerce').dt.strftime('%d/%m/%Y')
 
-    df.to_excel('/Users/tomasmartinez/downloads/test1.xlsx', engine='openpyxl', index=True)
-
-
-
-
-
-    # Identificar las filas donde la columna de fecha es un tipo de dato entero
-    name_rows = df[pd.to_numeric(df['1'], errors='coerce').notna()].index
-    
-   
 
     # Guardar el DataFrame estilizado en un nuevo archivo Excel
-    return df.to_excel('/Users/tomasmartinez/downloads/contadas_styled.xlsx', engine='openpyxl', index=True)
+    return df.to_excel('/Users/tomasmartinez/downloads/counted.xlsx', engine='openpyxl', index=True)
 
 count_time(excel_file_path)
