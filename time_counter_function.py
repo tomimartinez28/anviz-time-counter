@@ -8,7 +8,6 @@ excel_file_path = '/Users/tomasmartinez/Downloads/anviz.xls'
 
 def count_time(excel_file_path):
     df = pd.read_excel(excel_file_path)
-
     
     # Split the values in the specified column
     column_to_split = 'Unnamed: 2'
@@ -67,8 +66,6 @@ def count_time(excel_file_path):
     # =============================================================================================
     # Limpieza de datos a presentar ⬇ ⬇ ⬇ 
     
-
-    
     
     # Identificar las filas que contienen "Generado por:ADMIN" en la columna con índice 1
     rows_to_remove = df[df['1'].str.contains('Generado por:ADMIN', na=False)].index
@@ -120,4 +117,4 @@ def count_time(excel_file_path):
     # Guardar el DataFrame estilizado en un nuevo archivo Excel
     return df.to_excel('/Users/tomasmartinez/downloads/counted.xlsx', engine='openpyxl', index=True)
 
-count_time(excel_file_path)
+count_time(excel_file_path=excel_file_path)
