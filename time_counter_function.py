@@ -6,7 +6,6 @@ import numpy as np
 # Assuming df is your DataFrame
 excel_file_path = '/Users/tomasmartinez/Downloads/anviz.xls'
 
-
 def count_time(excel_file_path):
     df = pd.read_excel(excel_file_path)
 
@@ -18,8 +17,6 @@ def count_time(excel_file_path):
     
     # Concatenate the new columns to the original DataFrame
     df = pd.concat([df, df_split], axis=1)
-
-    
 
     # Drop the original column with values separated by "-"
     df = df.drop(column_to_split, axis=1)
@@ -72,20 +69,6 @@ def count_time(excel_file_path):
     
 
     
-    # INSERTAR UNA FILA ANTES DEL NOMBRE
-    nuevas_filas = []
-    for _, fila in df.iterrows():
-        
-        valor = fila.iloc[0]
-        print('Valor: ', valor)
-        if pd.notna(valor) and isinstance(valor, (int, np.integer)):
-            nuevas_filas.append([np.nan] * len(df.columns))
-        
-        nuevas_filas.append(fila.tolist())
-   
-   # Reconstruir DataFrame
-    df = pd.DataFrame(nuevas_filas, columns=df.columns)
-    df = df.reset_index(drop=True)
     
     # Identificar las filas que contienen "Generado por:ADMIN" en la columna con índice 1
     rows_to_remove = df[df['1'].str.contains('Generado por:ADMIN', na=False)].index
@@ -103,27 +86,35 @@ def count_time(excel_file_path):
     # Restablecer los índices después de eliminar las filas
     df = df.reset_index(drop=True)
 
+    # INSERTAR UNA FILA ANTES DEL NOMBRE
+    nuevas_filas = []
+    for _, fila in df.iterrows():
+        valor = fila.iloc[0]
+        if pd.notna(valor) and isinstance(valor, (int, np.integer)):
+            nuevas_filas.append([np.nan] * len(df.columns))
+        
+        nuevas_filas.append(fila.tolist())
+   
+   # Reconstruir DataFrame
+    df = pd.DataFrame(nuevas_filas, columns=df.columns)
+    df = df.reset_index(drop=True)
 
     # =============================================================================================
 
 
-    def formula_creator(row):
+    def formula_creator(row_index):
         formula_args = []
-        
+        excel_row = row_index + 2
         for i in range(0, len(columns_to_operate), 2):
             start_column = get_excel_column_letter(columns_to_operate[i])
             end_column = get_excel_column_letter(columns_to_operate[i + 1])
-            calculo = f'({end_column}{row + 2}-{start_column}{row + 2})'
+            calculo = f'({end_column}{excel_row}-{start_column}{excel_row})'
             formula_args.append(calculo)
-            formula = '+'.join(formula_args)
-            formula = '='+formula
-        return formula
+        return '=' + '+'.join(formula_args)
+
+    df['TotalTimeFormula'] = [formula_creator(idx) for idx in df.index]
 
 
-    df['TotalTimeFormula'] = df.apply(lambda row: formula_creator(row.name), axis=1)
-
-
-    
 
 
     # Guardar el DataFrame estilizado en un nuevo archivo Excel
